@@ -4,23 +4,74 @@
 
 <!-- アカウント ID・メールアドレス・トークン・パスワード・画面の URL は書かないでください。`aws sts get-caller-identity` の `Arn` にはメールアドレスが含まれるので貼りません。plan は、problem.md の STEP 3 の手順 5 のコマンド（`terraform show -no-color day7.tfplan | sed ...`）の結果から貼ります。終わらなかった STEP は、空欄のままでかまいません。 -->
 
-- STEP 3 の plan の最後の行：
+- STEP 3 の plan の最後の行：Plan: 36 to add, 0 to change, 0 to destroy.
 - STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
 
 ```text
+ # aws_lambda_function.chat will be created
+  + resource "aws_lambda_function" "chat" {
+      + architectures                  = (known after apply)
+      + arn                            = (known after apply)
+      + code_sha256                    = (known after apply)
+      + filename                       = "./.build/chat_lambda.zip"
+      + function_name                  = "simplechat-chat"
+      + handler                        = "index.lambda_handler"
+      + id                             = (known after apply)
+      + invoke_arn                     = (known after apply)
+      + last_modified                  = (known after apply)
+      + memory_size                    = 128
+      + package_type                   = "Zip"
+      + publish                        = false
+      + qualified_arn                  = (known after apply)
+      + qualified_invoke_arn           = (known after apply)
+      + region                         = "us-east-1"
+      + reserved_concurrent_executions = -1
+      + response_streaming_invoke_arn  = (known after apply)
+      + role                           = (known after apply)
+      + runtime                        = "python3.14"
+      + signing_job_arn                = (known after apply)
+      + signing_profile_version_arn    = (known after apply)
+      + skip_destroy                   = false
+      + source_code_hash               = "97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM="
+      + source_code_size               = (known after apply)
+      + tags_all                       = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+      + timeout                        = 30
+      + version                        = (known after apply)
 
+      + environment {
+          + variables = {
+              + "MODEL_ID"                = "us.amazon.nova-lite-v1:0"
+              + "SHARED_BEDROCK_ROLE_ARN" = "arn:aws:iam::<ACCOUNT_ID>:role/simplechat-shared-bedrock"
+            }
+        }
+
+      + ephemeral_storage (known after apply)
+
+      + logging_config (known after apply)
+
+      + tracing_config (known after apply)
+    }
 ```
 
-- STEP 4 の apply の最後の行：
-- STEP 4 の `cloudfront_distribution_id`：
-- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
+- STEP 4 の apply の最後の行：Apply complete! Resources: 36 added, 0 changed, 0 destroyed.
+- STEP 4 の `cloudfront_distribution_id`："EXKNO871GWF76"
+- STEP 5 のログイン前の API の結果（`curl` の 1 行目）：HTTP/2 401 
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
 
 ```text
-
+2026-12-05T03:42:35.531000+00:00 2026/12/05/[$LATEST]77aba712b0d541c4a2f665ff5b50ccd2 Using model: us.amazon.nova-lite-v1:0
+2026-12-05T03:42:39.052000+00:00 2026/12/05/[$LATEST]77aba712b0d541c4a2f665ff5b50ccd2 Bedrock response: {"output": {"message": {"content": [{"text": "こんにちは！今日はどんなことをお手伝いできるでしょうか？質問や話したいことがありましたら、ぜひ教えてくださいね。"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 3, "outputTokens": 28, "totalTokens": 31, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-05T03:42:39.054000+00:00 2026/12/05/[$LATEST]77aba712b0d541c4a2f665ff5b50ccd2 REPORT RequestId: 79ef3c2c-b550-4f7a-8628-ace9321f61c2Duration: 5275.38 ms    Billed Duration: 5613 ms        Memory Size: 128 MB   Max Memory Used: 92 MB  Init Duration: 337.02 ms
+2026-12-05T03:42:59.094000+00:00 2026/12/05/[$LATEST]77aba712b0d541c4a2f665ff5b50ccd2 Using model: us.amazon.nova-lite-v1:0
+2026-12-05T03:42:59.815000+00:00 2026/12/05/[$LATEST]77aba712b0d541c4a2f665ff5b50ccd2 Bedrock response: {"output": {"message": {"content": [{"text": "私はオープンアシスタント（Open-Assistant）という名前のAIアシスタントです。多くの質問に答え、さまざまなトピックについて情報を提供したり、対話を楽しんだりするために作成されました。あなたが知りたいことや相談したいことがあれば、お気軽に質問してくださいね。"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 40, "outputTokens": 65, "totalTokens": 105, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-05T03:42:59.817000+00:00 2026/12/05/[$LATEST]77aba712b0d541c4a2f665ff5b50ccd2 REPORT RequestId: f34d9812-3fdd-4b96-98b1-afac250e57b3Duration: 723.83 ms     Billed Duration: 724 ms Memory Size: 128 MB  Max Memory Used: 92 MB
 ```
 
-- 気づき・疑問：
+- 気づき・疑問：2つの質問を入力して回答を得たところ、１回目よりも２回目のほうが質問・回答の文字数が多かったにもかかわらずaws logではDurationやBilled Durationが１回目のほうが長くなった。文字数以外でどのような要素が実行時間に影響を与えたのかが分からなかった。
 
 ## 宿題
 
