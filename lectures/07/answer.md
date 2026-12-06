@@ -77,7 +77,7 @@
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：実装
+- どこまで進んだか：発展1
 - やったこと：演習のSTEP5まで実施
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：<br>【動作】時刻→2026-12-05T03:42:35.531000+00:00（日本時間2026年12月5日12時42分35.531000秒）、使ったモデル→us.amazon.nova-lite-v1:0、トークン数→入力3・出力28、実行時間→5275.38 ミリ秒<br>【公開範囲】画面のURLにはURLを知る人であれば誰でもアクセスできるが、ログインせずにAPIに接続しようとすると認証エラー（401）により接続を拒否される。<br>【構成】画面の配信（CDN）→CloudFront、画面ファイルの保存→s3、利用者の認証→Cognito、APIの入口→API Gateway、アプリの処理→Lambda、回答の生成→Bedrock、ログ→CloudWatch Logs<br>【月額試算】利用者7人×1日20回×20日=2800回、1回あたりの入力トークン数22・出力トークン数47、us.amazon.nova-lite-v1:0の単価・入力トークン100万個あたり0.06米ドル/出力トークン100万個あたり0.24米ドル<br>推定される月額=2800×(22×0.06/1M+47×0.24/1M)=0.0035米ドル
 - AI ツールを使った箇所と、自分で確かめた範囲：<br>【AIツールを使った箇所】Quriを使ってproblem.mdに記載された各コードの意味や、simplechatの各ファイルに記載されたコードの意味を調べた。answer.mdにCodespacesの出力結果を転記する際に各項目が公開しても差し支えない情報かどうかを確認した。<br>【自分で確かめた範囲】problem.mdの説明に沿ってCodespacesからAWSにログインし、stateを保存するs3バケットの作成、s3にアップロードする画面ファイルのビルド、変更計画を確認・適用し、アプリの公開URLからログインした場合とログインしない場合とで動作の確認を行った。また、Amazon Bedrockの料金ページから単価を確認し、月額利用料金の試算を行った。
@@ -97,11 +97,16 @@
 
 <!-- 発展1 まで進んだら書きます。API キーは書きません。 -->
 
-- 接続先と、使ったモデル：
-- API の仕様（認証・リクエストとレスポンスの形）：
-- API キーの渡し方：
-- 観測した失敗と、その原因・修正の根拠：
-- 動作の結果（Lambda のログなど）：
+- 接続先と、使ったモデル：Gemini API
+- API の仕様（認証・リクエストとレスポンスの形）：<br>APIキーによる認証。<br>リクエストの形→送信先URL、ペイロード（JSON:"contents","generationConfig"）、ヘッダー（APIキー、ペイロードの形式（JSON））、HTTPメソッド（POST）<br>レスポンスの形→HTTPステータスコード、レスポンスの内容（JSON："candidates", "content"(parts, role), "finishReason"）
+- API キーの渡し方：APIキーを AWS Secrets Manager に保存した上で、"aws_secretsmanager_secret"で設定した名前からシークレット（APIキー）を探し、リクエストのヘッダーに渡す。
+- 観測した失敗と、その原因・修正の根拠：<br>①terraform planを実行したところ、lambda.tfファイルに実行ロールにSecrets Managerの内容を追加したときの入力内容に誤り（実行ロールの名前の誤り）がありplanが実行できなかったため、正しい名前に修正。<br>②terraform planを実行したところ、lambda.tfファイルに"aws_secretsmanager_secret"を追加した際に指定したシークレット名に誤りがありplanが実行できなかったため、正しい名前に修正。<br>③apply後、チャットアプリに質問を入力した結果、「Request failed with status code 500」のエラーメッセージが表示された。ログを確認したところ実際のエラー原因はHTTP400Badrequestであり、具体的にはリクエストのJSONペイロードの形式の誤り（Bedrockの"messages"という名前から変更漏れ）であった。index.pyのrequest_payloadをGemini APIに合わせて"messages"から"contents"に修正。
+- 動作の結果（Lambda のログなど）：<br>同じ質問（桃太郎の話を3行で教えて）を行ったところ、出力トークン数はBedrockが37でGeminiが73と大幅に増えた。また、Bedrockでは連続した文章で３行程度の回答が返されたが、Geminiにおいては1、2、3と項目分けした回答が返された。<br>
+2026-12-06T02:55:47.305000+00:00 2026/12/06/[$LATEST]6060673a6396479d8f0225d77d965e27 Using model: gemini-3.5-flash-lite
+2026-12-06T02:55:47.305000+00:00 2026/12/06/[$LATEST]6060673a6396479d8f0225d77d965e27 Calling Gemini API with payload: {"contents": [{"role": "user", "parts": [{"text": "桃太郎の話を3行で教えて"}]}], "generationConfig": {"maxOutputTokens": 512, "temperature": 0.7, "topP": 0.9}}
+2026-12-06T02:55:48.717000+00:00 2026/12/06/[$LATEST]6060673a6396479d8f0225d77d965e27 Gemini response: {"candidates": [{"content": {"parts": [{"text": "1. おばあさんが川から拾った桃から生まれた桃太郎が、犬・猿・キジを仲間にする。\n2. 鬼ヶ島へ行き、仲間たちと協力して悪い鬼たちを退散させる。\n3. 宝物を持ち帰り、おじいさんやおばあさんと幸せに暮らした。", "thoughtSignature": "EqMBCqABAVjVB3sYJTnzcFstW0HB/g7WN6z2sv5qcuQNAFbb/rfwnIdm+9v39UySYHzEsjuDPw2nvdanLquG5OYRYV7EqfZHXmBdMrADmG0n/cucDbYVOOfmyw6f/hASBbsSWF2Q2QU91Zw78e4Qv1DqfPt9AvEyjGNjVt/rBdCme67p7vCA7jLle17jFD/BCSlLtbBLKLHMn2DhBMxVzebQEidRbw=="}], "role": "model"}, "finishReason": "STOP", "index": 0}], "usageMetadata": {"promptTokenCount": 9, "candidatesTokenCount": 73, "totalTokenCount": 82, "promptTokensDetails": [{"modality": "TEXT", "tokenCount": 9}], "serviceTier": "standard"}, "modelVersion": "gemini-3.5-flash-lite", "responseId": "tM4Ua7eRAbKbo_UPsY7eoQs"}
+2026-12-06T02:55:48.737000+00:00 2026/12/06/[$LATEST]6060673a6396479d8f0225d77d965e27 END RequestId: ab775035-5de0-47a6-b95a-e356d29109dc
+2026-12-06T02:55:48.737000+00:00 2026/12/06/[$LATEST]6060673a6396479d8f0225d77d965e27 REPORT RequestId: ab775035-5de0-47a6-b95a-e356d29109dcDuration: 1432.41 ms    Billed Duration: 1981 ms        Memory Size: 128 MB   Max Memory Used: 92 MB  Init Duration: 548.37 ms
 - 元に戻した結果（発展2 に進む場合。plan の最後の行と、ログの `Using model:`）：
 
 ### 発展2 の記録
