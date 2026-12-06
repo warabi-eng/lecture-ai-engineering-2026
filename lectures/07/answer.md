@@ -32,7 +32,7 @@
       + signing_job_arn                = (known after apply)
       + signing_profile_version_arn    = (known after apply)
       + skip_destroy                   = false
-      + source_code_hash               = "97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM="
+      + source_code_hash               = "<省略>"
       + source_code_size               = (known after apply)
       + tags_all                       = {
           + "Environment" = "Dev"
@@ -63,12 +63,12 @@
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
 
 ```text
-2026-12-05T03:42:35.531000+00:00 2026/12/05/[$LATEST]77aba712b0d541c4a2f665ff5b50ccd2 Using model: us.amazon.nova-lite-v1:0
-2026-12-05T03:42:39.052000+00:00 2026/12/05/[$LATEST]77aba712b0d541c4a2f665ff5b50ccd2 Bedrock response: {"output": {"message": {"content": [{"text": "こんにちは！今日はどんなことをお手伝いできるでしょうか？質問や話したいことがありましたら、ぜひ教えてくださいね。"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 3, "outputTokens": 28, "totalTokens": 31, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
-2026-12-05T03:42:39.054000+00:00 2026/12/05/[$LATEST]77aba712b0d541c4a2f665ff5b50ccd2 REPORT RequestId: 79ef3c2c-b550-4f7a-8628-ace9321f61c2Duration: 5275.38 ms    Billed Duration: 5613 ms        Memory Size: 128 MB   Max Memory Used: 92 MB  Init Duration: 337.02 ms
-2026-12-05T03:42:59.094000+00:00 2026/12/05/[$LATEST]77aba712b0d541c4a2f665ff5b50ccd2 Using model: us.amazon.nova-lite-v1:0
-2026-12-05T03:42:59.815000+00:00 2026/12/05/[$LATEST]77aba712b0d541c4a2f665ff5b50ccd2 Bedrock response: {"output": {"message": {"content": [{"text": "私はオープンアシスタント（Open-Assistant）という名前のAIアシスタントです。多くの質問に答え、さまざまなトピックについて情報を提供したり、対話を楽しんだりするために作成されました。あなたが知りたいことや相談したいことがあれば、お気軽に質問してくださいね。"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 40, "outputTokens": 65, "totalTokens": 105, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
-2026-12-05T03:42:59.817000+00:00 2026/12/05/[$LATEST]77aba712b0d541c4a2f665ff5b50ccd2 REPORT RequestId: f34d9812-3fdd-4b96-98b1-afac250e57b3Duration: 723.83 ms     Billed Duration: 724 ms Memory Size: 128 MB  Max Memory Used: 92 MB
+2026-12-05T03:42:35.531000+00:00 2026/12/05/[$LATEST]<省略>Using model: us.amazon.nova-lite-v1:0
+2026-12-05T03:42:39.052000+00:00 2026/12/05/[$LATEST]<省略>Bedrock response: {"output": {"message": {"content": [{"text": "こんにちは！今日はどんなことをお手伝いできるでしょうか？質問や話したいことがありましたら、ぜひ教えてくださいね。"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 3, "outputTokens": 28, "totalTokens": 31, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-05T03:42:39.054000+00:00 2026/12/05/[$LATEST]<省略>REPORT RequestId:<省略> Duration: 5275.38 ms    Billed Duration: 5613 ms        Memory Size: 128 MB   Max Memory Used: 92 MB  Init Duration: 337.02 ms
+2026-12-05T03:42:59.094000+00:00 2026/12/05/[$LATEST]<省略>Using model: us.amazon.nova-lite-v1:0
+2026-12-05T03:42:59.815000+00:00 2026/12/05/[$LATEST]<省略>Bedrock response: {"output": {"message": {"content": [{"text": "私はオープンアシスタント（Open-Assistant）という名前のAIアシスタントです。多くの質問に答え、さまざまなトピックについて情報を提供したり、対話を楽しんだりするために作成されました。あなたが知りたいことや相談したいことがあれば、お気軽に質問してくださいね。"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 40, "outputTokens": 65, "totalTokens": 105, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-05T03:42:59.817000+00:00 2026/12/05/[$LATEST]<省略>REPORT RequestId: <省略> Duration: 723.83 ms     Billed Duration: 724 ms Memory Size: 128 MB  Max Memory Used: 92 MB
 ```
 
 - 気づき・疑問：2つの質問を入力して回答を得たところ、１回目よりも２回目のほうが質問・回答の文字数が多かったにもかかわらずaws logではDurationやBilled Durationが１回目のほうが長くなった。文字数以外でどのような要素が実行時間に影響を与えたのかが分からなかった。
@@ -102,12 +102,11 @@
 - API キーの渡し方：APIキーを AWS Secrets Manager に保存した上で、"aws_secretsmanager_secret"で設定した名前からシークレット（APIキー）を探し、リクエストのヘッダーに渡す。
 - 観測した失敗と、その原因・修正の根拠：<br>①terraform planを実行したところ、lambda.tfファイルに実行ロールにSecrets Managerの内容を追加したときの入力内容に誤り（実行ロールの名前の誤り）がありplanが実行できなかったため、正しい名前に修正。<br>②terraform planを実行したところ、lambda.tfファイルに"aws_secretsmanager_secret"を追加した際に指定したシークレット名に誤りがありplanが実行できなかったため、正しい名前に修正。<br>③apply後、チャットアプリに質問を入力した結果、「Request failed with status code 500」のエラーメッセージが表示された。ログを確認したところ実際のエラー原因はHTTP400Badrequestであり、具体的にはリクエストのJSONペイロードの形式の誤り（Bedrockの"messages"という名前から変更漏れ）であった。index.pyのrequest_payloadをGemini APIに合わせて"messages"から"contents"に修正。
 - 動作の結果（Lambda のログなど）：<br>同じ質問（桃太郎の話を3行で教えて）を行ったところ、出力トークン数はBedrockが37でGeminiが73と大幅に増えた。また、Bedrockでは連続した文章で３行程度の回答が返されたが、Geminiにおいては1、2、3と項目分けした回答が返された。<br>
-2026-12-06T02:55:47.305000+00:00 2026/12/06/[$LATEST]6060673a6396479d8f0225d77d965e27 Using model: gemini-3.5-flash-lite
-2026-12-06T02:55:47.305000+00:00 2026/12/06/[$LATEST]6060673a6396479d8f0225d77d965e27 Calling Gemini API with payload: {"contents": [{"role": "user", "parts": [{"text": "桃太郎の話を3行で教えて"}]}], "generationConfig": {"maxOutputTokens": 512, "temperature": 0.7, "topP": 0.9}}
-2026-12-06T02:55:48.717000+00:00 2026/12/06/[$LATEST]6060673a6396479d8f0225d77d965e27 Gemini response: {"candidates": [{"content": {"parts": [{"text": "1. おばあさんが川から拾った桃から生まれた桃太郎が、犬・猿・キジを仲間にする。\n2. 鬼ヶ島へ行き、仲間たちと協力して悪い鬼たちを退散させる。\n3. 宝物を持ち帰り、おじいさんやおばあさんと幸せに暮らした。", "thoughtSignature": "EqMBCqABAVjVB3sYJTnzcFstW0HB/g7WN6z2sv5qcuQNAFbb/rfwnIdm+9v39UySYHzEsjuDPw2nvdanLquG5OYRYV7EqfZHXmBdMrADmG0n/cucDbYVOOfmyw6f/hASBbsSWF2Q2QU91Zw78e4Qv1DqfPt9AvEyjGNjVt/rBdCme67p7vCA7jLle17jFD/BCSlLtbBLKLHMn2DhBMxVzebQEidRbw=="}], "role": "model"}, "finishReason": "STOP", "index": 0}], "usageMetadata": {"promptTokenCount": 9, "candidatesTokenCount": 73, "totalTokenCount": 82, "promptTokensDetails": [{"modality": "TEXT", "tokenCount": 9}], "serviceTier": "standard"}, "modelVersion": "gemini-3.5-flash-lite", "responseId": "tM4Ua7eRAbKbo_UPsY7eoQs"}
-2026-12-06T02:55:48.737000+00:00 2026/12/06/[$LATEST]6060673a6396479d8f0225d77d965e27 END RequestId: ab775035-5de0-47a6-b95a-e356d29109dc
-2026-12-06T02:55:48.737000+00:00 2026/12/06/[$LATEST]6060673a6396479d8f0225d77d965e27 REPORT RequestId: ab775035-5de0-47a6-b95a-e356d29109dcDuration: 1432.41 ms    Billed Duration: 1981 ms        Memory Size: 128 MB   Max Memory Used: 92 MB  Init Duration: 548.37 ms
-- 元に戻した結果（発展2 に進む場合。plan の最後の行と、ログの `Using model:`）：
+2026-12-06T02:55:47.305000+00:00 2026/12/06/[$LATEST]<省略> Using model: gemini-3.5-flash-lite
+2026-12-06T02:55:47.305000+00:00 2026/12/06/[$LATEST]<省略> Calling Gemini API with payload: {"contents": [{"role": "user", "parts": [{"text": "桃太郎の話を3行で教えて"}]}], "generationConfig": {"maxOutputTokens": 512, "temperature": 0.7, "topP": 0.9}}
+2026-12-06T02:55:48.717000+00:00 2026/12/06/[$LATEST]<省略> Gemini response: {"candidates": [{"content": {"parts": [{"text": "1. おばあさんが川から拾った桃から生まれた桃太郎が、犬・猿・キジを仲間にする。\n2. 鬼ヶ島へ行き、仲間たちと協力して悪い鬼たちを退散させる。\n3. 宝物を持ち帰り、おじいさんやおばあさんと幸せに暮らした。", "thoughtSignature": "<省略>"}], "role": "model"}, "finishReason": "STOP", "index": 0}], "usageMetadata": {"promptTokenCount": 9, "candidatesTokenCount": 73, "totalTokenCount": 82, "promptTokensDetails": [{"modality": "TEXT", "tokenCount": 9}], "serviceTier": "standard"}, "modelVersion": "gemini-3.5-flash-lite", "responseId": "<省略>"}
+2026-12-06T02:55:48.737000+00:00 2026/12/06/[$LATEST]<省略> REPORT RequestId: <省略> Duration: 1432.41 ms    Billed Duration: 1981 ms        Memory Size: 128 MB   Max Memory Used: 92 MB  Init Duration: 548.37 ms
+- 元に戻した結果（発展2 に進む場合。plan の最後の行と、ログの `Using model:`）：Plan: 0 to add, 1 to change, 1 to destroy. Using model:us.amazon.nova-lite-v1:0
 
 ### 発展2 の記録
 
