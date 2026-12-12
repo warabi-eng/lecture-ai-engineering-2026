@@ -145,12 +145,15 @@ def search(query: str) -> list[dict]:
                 SELECT page_id, document_id, lecture, document_title, section, title, page, content,
                        NULL AS distance
                 FROM chunks
-                WHERE document_id = ? And page BETWEEN ? AND ?
+                WHERE document_id = ? 
+                    And page BETWEEN ? AND ?
+                    AND page != ?
                 ORDER BY page
             """, (
                 hit["document_id"],
                 hit["page"] - 1,
-                hit["page"] + 1
+                hit["page"] + 1,
+                hit["page"],
             ))
 
             for neighbor_row in neighbors:
